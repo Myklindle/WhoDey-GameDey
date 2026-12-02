@@ -23,8 +23,10 @@
     pressError: '',
     video: null,
     showLeague: false,
-    liveOnly: false
+    liveOnly: false,
+    endedAt: {}
   };
+  var JUST_ENDED_MS = 10 * 60 * 1000;
 
   // ---------- small helpers ----------
   function h(tag, cls, text) {
@@ -70,6 +72,11 @@
     return fetchJSON(API + '/scoreboard')
       .then(function (d) {
         state.events = d.events || [];
+        var seenLive = state.seenLive || (state.seenLive = {});
+        state.events.map(L.normalizeEvent).filter(Boolean).forEach(function (g) {
+          if (g.state === 'in') seenLive[g.id] = true;
+          else if (g.state === 'post' && seenLive[g.id] && !state.endedAt[g.id]) state.endedAt[g.id] = Date.now();
+        });
         state.week = d.week && d.week.number || 0;
         state.updated = new Date();
         state.error = '';
@@ -551,9 +558,12 @@
   function renderScores(root) {
     var all = L.sortGames(normalizedEvents(), MY);
     var live = all.filter(function (e) { return e.state === 'in'; });
+    var shown = all.filter(function (e) {
+      return e.state === 'in' || (e.state === 'post' && state.endedAt[e.id] && Date.now() - state.endedAt[e.id] < JUST_ENDED_MS);
+    });
     root.appendChild(h('h1', 'title', 'NFL scores' + (live.length ? '  \u2022  ' + live.length + ' live' : '')));
     var list = h('div', 'list');
-    var games = state.liveOnly ? live : all;
+    var games = state.liveOnly ? shown : all;
     if (!games.length) list.appendChild(h('p', 'big', state.error || (state.liveOnly ? 'No live games' : 'No games this week')));
     games.forEach(function (g) { list.appendChild(miniGame(g)); });
     if (state.updated) list.appendChild(h('p', 'hint', 'Updated ' + timeText(state.updated)));

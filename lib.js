@@ -99,16 +99,15 @@
     });
   }
 
-  // Live games first, then upcoming by kickoff, then finals. Bengals first within a group.
+  // Bengals first, then by kickoff time. State is not part of the order, so a game
+  // that ends stays where it was instead of jumping to the bottom.
   function sortGames(games, mine) {
-    var rank = { 'in': 0, pre: 1, post: 2 };
     return games.slice().sort(function (a, b) {
-      var ra = rank[a.state] == null ? 1 : rank[a.state];
-      var rb = rank[b.state] == null ? 1 : rank[b.state];
-      if (ra !== rb) return ra - rb;
       var ma = hasTeam(a, mine) ? 0 : 1, mb = hasTeam(b, mine) ? 0 : 1;
       if (ma !== mb) return ma - mb;
-      return (Date.parse(a.date) || 0) - (Date.parse(b.date) || 0);
+      var d = (Date.parse(a.date) || 0) - (Date.parse(b.date) || 0);
+      if (d) return d;
+      return String(a.id) < String(b.id) ? -1 : String(a.id) > String(b.id) ? 1 : 0;
     });
   }
   function nextTent(i) { return (i + 1) % TENT_STATES.length; }

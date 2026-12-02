@@ -55,16 +55,19 @@ test('divisionStandings keeps only AFC North, best first', () => {
   const json = { children: [{ standings: { entries: [mk('BUF', 8, 1, 0.89), mk('PIT', 5, 3, 0.62), mk('CIN', 6, 2, 0.75)] } }] };
   assert.deepStrictEqual(L.divisionStandings(json).map((r) => r.abbr), ['CIN', 'PIT']);
 });
-test('sortGames puts live first, then upcoming, then finals, Bengals first in a group', () => {
+test('sortGames puts Bengals first, then kickoff order, and ignores game state', () => {
   const g = (id, state, date, a, h) => ({ id, state, date, home: { abbr: h }, away: { abbr: a } });
-  const out = L.sortGames([
+  const games = [
     g('f', 'post', '2026-11-15T17:00Z', 'NE', 'NYJ'),
     g('p2', 'pre', '2026-11-15T21:00Z', 'DAL', 'PHI'),
     g('p1', 'pre', '2026-11-15T18:00Z', 'GB', 'CHI'),
     g('l', 'in', '2026-11-15T17:00Z', 'MIA', 'BUF'),
-    g('l2', 'in', '2026-11-15T17:00Z', 'PIT', 'CIN')
-  ], 'CIN').map(x => x.id);
-  assert.deepStrictEqual(out, ['l2', 'l', 'p1', 'p2', 'f']);
+    g('l2', 'in', '2026-11-15T20:00Z', 'PIT', 'CIN')
+  ];
+  assert.deepStrictEqual(L.sortGames(games, 'CIN').map(x => x.id), ['l2', 'f', 'l', 'p1', 'p2']);
+  // a live game ending does not change the order
+  const ended = games.map(x => x.id === 'l' ? Object.assign({}, x, { state: 'post' }) : x);
+  assert.deepStrictEqual(L.sortGames(ended, 'CIN').map(x => x.id), ['l2', 'f', 'l', 'p1', 'p2']);
 });
 test('leagueStandings returns every team with its conference, best first', () => {
   const e = (abbr, w, l, pct) => ({ team: { abbreviation: abbr }, stats: [{ name: 'wins', value: w }, { name: 'losses', value: l }, { name: 'winPercent', value: pct }] });
